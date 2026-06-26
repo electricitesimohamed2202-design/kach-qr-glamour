@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { Search, Plus, QrCode, Edit3, Trash2, ExternalLink, Download, FileText, Users, ScanLine } from "lucide-react";
+import { Search, Plus, QrCode, Edit3, Trash2, ExternalLink, Download, FileText, Users, ScanLine, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 import { generateQrDataUrl, downloadDataUrl, downloadQrPdf, buildClientUrl } from "@/lib/qr";
 
