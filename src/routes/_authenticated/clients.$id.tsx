@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Download, ExternalLink, FileText, ImageIcon } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/clients/$id")({
-  head: () => ({ meta: [{ title: "Edit Client — Kach" }] }),
+  head: () => ({ meta: [{ title: "Edit Client — Kach QR Code" }] }),
   component: EditClient,
 });
 

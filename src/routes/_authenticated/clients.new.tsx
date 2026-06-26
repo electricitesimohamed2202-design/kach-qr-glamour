@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/clients/new")({
-  head: () => ({ meta: [{ title: "New Client — Kach" }] }),
+  head: () => ({ meta: [{ title: "New Client — Kach QR Code" }] }),
   component: NewClient,
 });
 

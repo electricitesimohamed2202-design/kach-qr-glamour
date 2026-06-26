@@ -9,7 +9,7 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/c/$slug")({
-  head: () => ({ meta: [{ title: "Profile — Kach" }] }),
+  head: () => ({ meta: [{ title: "Profile — Kach QR Code" }] }),
   component: ClientPage,
 });
 

@@ -18,7 +18,7 @@ function Landing() {
       <div className="fixed bottom-[-10%] left-[-10%] w-[50%] h-[40%] bg-gold/5 blur-[120px] pointer-events-none" />
 
       <nav className="relative z-10 flex items-center justify-between px-6 py-6 max-w-6xl mx-auto">
-        <span className="font-serif text-2xl text-gold tracking-tight">Kach</span>
+        <span className="font-serif text-2xl text-gold tracking-tight">Kach QR Code</span>
         <Link to="/auth" className="text-[10px] uppercase tracking-[0.25em] text-white/60 hover:text-gold transition-colors">
           Admin
         </Link>
@@ -31,7 +31,7 @@ function Landing() {
           <span className="block italic text-gold">An entire presence.</span>
         </h1>
         <p className="mt-8 text-base text-white/60 max-w-xl mx-auto leading-relaxed">
-          Kach crafts elegant digital profile pages for discerning businesses and delivers them
+          Kach QR Code crafts elegant digital profile pages for discerning businesses and delivers them
           through a single, premium QR code.
         </p>
 

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { generateQrDataUrl, downloadDataUrl, downloadQrPdf, buildClientUrl } from "@/lib/qr";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — Kach" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Kach QR Code" }] }),
   component: Dashboard,
 });
 
