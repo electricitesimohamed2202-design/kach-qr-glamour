@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase as clientSupabase } from "@/integrations/supabase/client.server"; // server supabase client for loader
+import { supabase } from "@/integrations/supabase/client"; // client supabase for navigator/referrer logging
 import type { Tables } from "@/integrations/supabase/types";
 import {
   Phone, MessageCircle, Globe, Instagram, Facebook, Youtube, Send,
@@ -8,33 +9,91 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+function sanitizeUrl(url?: string | null) {
+  if (!url) return null;
+  try {
+    // use URL parsing to validate protocol; allow http(s), mailto, tel
+    const u = new URL(url, "https://example.invalid");
+    if (!["http:", "https:", "mailto:", "tel:"].includes(u.protocol)) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeFilename(name = "contact") {
+  return name.replace(/[\/\\?%*:|"<>]/g, "").slice(0, 120) || "contact";
+}
+
 export const Route = createFileRoute("/c/$slug")({
-  head: () => ({ meta: [{ title: "Profile — Kach QR Code" }] }),
+  loader: async ({ params, request }) => {
+    const slug = params.slug;
+    if (!slug) return { notFound: true };
+    const { data } = await clientSupabase.from("clients").select("*").eq("slug", slug).maybeSingle();
+    if (!data) return { notFound: true };
+    // Note: optional server-side scan logging could be done here using request headers (UA/IP),
+    // but be mindful of privacy. We keep client-side scan logging for richer client-only info.
+    return { client: data };
+  },
+  head: ({ loaderData }) => {
+    const c: Tables<"clients"> | undefined = loaderData?.client;
+    const title = c ? `${c.business_name} — Kach QR Code` : "Profile — Kach QR Code";
+    const description = c?.description ?? "View a premium digital profile.";
+    const ogImage = c?.cover_url ?? c?.logo_url ?? undefined;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        ...(ogImage ? [{ property: "og:image", content: ogImage }] : []),
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
   component: ClientPage,
 });
 
 function ClientPage() {
   const { slug } = Route.useParams();
-  const [c, setC] = useState<Tables<"clients"> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [missing, setMissing] = useState(false);
+  const loaderData = Route.useLoaderData() as { client?: Tables<"clients">; notFound?: boolean } | undefined;
+  const cServer = loaderData?.client ?? null;
+  const [c, setC] = useState<Tables<"clients"> | null>(cServer);
+  const [loading, setLoading] = useState(!cServer);
+  const [missing, setMissing] = useState<boolean>(Boolean(loaderData?.notFound));
   const [lightbox, setLightbox] = useState<string | null>(null);
 
   useEffect(() => {
-    (async () => {
-      const { data } = await supabase.from("clients").select("*").eq("slug", slug).maybeSingle();
-      if (!data) setMissing(true);
-      else {
-        setC(data);
-        supabase.from("qr_scans").insert({
-          client_id: data.id,
-          user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : null,
-          referrer: typeof document !== "undefined" ? document.referrer.slice(0, 500) || null : null,
-        }).then(() => {});
-      }
+    // If we didn't have server data (fallback), fetch on client
+    if (!c) {
+      (async () => {
+        try {
+          const { data } = await supabase.from("clients").select("*").eq("slug", slug).maybeSingle();
+          if (!data) setMissing(true);
+          else setC(data);
+        } finally {
+          setLoading(false);
+        }
+      })();
+    } else {
       setLoading(false);
-    })();
-  }, [slug]);
+    }
+
+    // Client-side scan logging for navigator and document.referrer
+    if (c) {
+      (async () => {
+        try {
+          await supabase.from("qr_scans").insert({
+            client_id: c.id,
+            user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : null,
+            referrer: typeof document !== "undefined" ? document.referrer.slice(0, 500) || null : null,
+          });
+        } catch {
+          // logging failure is non-critical
+        }
+      })();
+    }
+  }, [slug, c]);
 
   if (loading) return <div className="min-h-screen bg-obsidian grid place-items-center text-white/40 uppercase tracking-[0.3em] text-xs">Loading</div>;
   if (missing || !c) return <NotFoundProfile />;
@@ -43,7 +102,7 @@ function ClientPage() {
 
   async function share() {
     if (typeof navigator !== "undefined" && navigator.share) {
-      try { await navigator.share({ title: c!.business_name, url: publicUrl }); } catch {}
+      try { await navigator.share({ title: c.business_name, url: publicUrl }); } catch {}
     } else {
       await navigator.clipboard.writeText(publicUrl);
       toast.success("Link copied");
@@ -52,6 +111,7 @@ function ClientPage() {
 
   function saveContact() {
     if (!c) return;
+    const safeName = sanitizeFilename(c.business_name);
     const vcard = [
       "BEGIN:VCARD", "VERSION:3.0",
       `FN:${c.business_name}`,
@@ -67,7 +127,7 @@ function ClientPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${c.business_name}.vcf`;
+    a.download = `${safeName}.vcf`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -80,7 +140,7 @@ function ClientPage() {
     { key: "telegram", label: "Telegram", Icon: Send },
     { key: "website", label: "Website", Icon: Globe },
   ];
-  const activeSocials = socials.filter((s) => c[s.key]);
+  const activeSocials = socials.filter((s) => Boolean(sanitizeUrl(c[s.key] as any)));
   const gallery = Array.isArray(c.gallery) ? (c.gallery as string[]) : [];
 
   return (
@@ -98,7 +158,6 @@ function ClientPage() {
             <div className="absolute inset-0 bg-gradient-to-br from-onyx via-obsidian to-black" />
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-obsidian/30 via-obsidian/40 to-obsidian" />
-          {/* gold frame edge */}
           <div className="absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent" />
         </header>
 
@@ -142,13 +201,13 @@ function ClientPage() {
           <div className="mt-10 space-y-3 animate-fade-in">
             <div className="grid grid-cols-2 gap-3">
               {c.phone ? (
-                <a href={`tel:${c.phone}`} className="group relative overflow-hidden flex items-center justify-center gap-2 py-4 bg-gradient-to-b from-gold to-gold-soft text-obsidian font-semibold text-xs uppercase tracking-[0.2em] hover:shadow-[0_8px_30px_-8px_rgba(212,175,55,0.6)] transition-all">
+                <a href={`tel:${c.phone}`} className="group relative overflow-hidden flex items-center justify-center gap-2 py-4 bg-gradient-to-b from-gold to-gold-soft text-obsidian font-semibold text-xs uppercase tracking-[0.2em] rounded">
                   <Phone className="size-4" strokeWidth={2.5} /> Call Now
                 </a>
               ) : <div />}
               {c.whatsapp ? (
                 <a href={`https://wa.me/${c.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer"
-                  className="flex items-center justify-center gap-2 py-4 border border-gold/50 bg-gold/5 text-gold font-semibold text-xs uppercase tracking-[0.2em] hover:bg-gold/10 hover:border-gold transition-all">
+                  className="flex items-center justify-center gap-2 py-4 border border-gold/50 bg-gold/5 text-gold font-semibold text-xs uppercase tracking-[0.2em] hover:bg-gold/10 hover:border-gold/60 rounded">
                   <MessageCircle className="size-4" strokeWidth={2.5} /> WhatsApp
                 </a>
               ) : <div />}
@@ -156,7 +215,7 @@ function ClientPage() {
 
             {c.maps_url && (
               <a href={c.maps_url} target="_blank" rel="noreferrer"
-                className="flex items-center justify-center gap-2 w-full py-4 border border-white/10 bg-white/[0.02] text-white font-medium text-xs uppercase tracking-[0.2em] hover:border-gold/50 hover:bg-gold/5 hover:text-gold transition-all">
+                className="flex items-center justify-center gap-2 w-full py-4 border border-white/10 bg-white/[0.02] text-white font-medium text-xs uppercase tracking-[0.2em] hover:border-gold/50 rounded">
                 <MapPin className="size-4 text-gold" strokeWidth={2} /> View on Google Maps
               </a>
             )}
@@ -168,7 +227,7 @@ function ClientPage() {
               <SectionHeader label="Connect" />
               <div className="flex flex-wrap justify-center gap-3">
                 {activeSocials.map(({ key, label, Icon }) => (
-                  <a key={label} href={c[key] as string} target="_blank" rel="noreferrer" aria-label={label}
+                  <a key={label} href={sanitizeUrl(c[key] as any) as string} target="_blank" rel="noreferrer" aria-label={label}
                     className="group relative size-12 grid place-items-center border border-gold/30 bg-gold/[0.03] hover:bg-gold hover:border-gold transition-all hover:scale-110 rounded-full">
                     <Icon className="size-4 text-gold group-hover:text-obsidian transition-colors" strokeWidth={1.75} />
                   </a>
@@ -203,7 +262,7 @@ function ClientPage() {
                 {gallery.map((src, i) => (
                   <button key={i} onClick={() => setLightbox(src)}
                     className="group relative aspect-square overflow-hidden border border-white/5 hover:border-gold/60 transition-colors">
-                    <img src={src} alt="" loading="lazy"
+                    <img src={src} alt="" loading="lazy" width={400} height={400}
                       className="size-full object-cover transition-transform duration-700 group-hover:scale-110" />
                     <div className="absolute inset-0 bg-obsidian/0 group-hover:bg-obsidian/20 transition-colors" />
                   </button>
@@ -214,8 +273,8 @@ function ClientPage() {
 
           {/* PDF */}
           {c.pdf_url && (
-            <a href={c.pdf_url} target="_blank" rel="noreferrer"
-              className="mt-12 flex items-center justify-between py-5 px-5 border border-gold/40 bg-gradient-to-r from-gold/5 to-transparent hover:from-gold/10 transition-all animate-fade-in">
+            <a href={sanitizeUrl(c.pdf_url) as string} target="_blank" rel="noreferrer"
+              className="mt-12 flex items-center justify-between py-5 px-5 border border-gold/40 bg-gradient-to-r from-gold/5 to-transparent hover:from-gold/10 transition-all animate-fade-in rounded">
               <span className="text-sm font-medium flex items-center gap-3"><FileText className="size-5 text-gold" /> View Brochure</span>
               <Download className="size-4 text-gold" />
             </a>
@@ -224,12 +283,12 @@ function ClientPage() {
           {/* Save + Share */}
           <div className="mt-12 grid grid-cols-2 gap-3 animate-fade-in">
             <button onClick={saveContact}
-              className="flex flex-col items-center justify-center gap-2 py-5 border border-white/10 bg-white/[0.02] hover:border-gold/50 hover:bg-gold/5 transition-all group">
+              className="flex flex-col items-center justify-center gap-2 py-5 border border-white/10 bg-white/[0.02] hover:border-gold/50 hover:bg-gold/5 transition-all group rounded">
               <UserPlus className="size-5 text-gold" strokeWidth={1.75} />
               <span className="text-[10px] uppercase tracking-[0.25em] text-white/80 group-hover:text-gold">Save Contact</span>
             </button>
             <button onClick={share}
-              className="flex flex-col items-center justify-center gap-2 py-5 bg-gradient-to-b from-gold to-gold-soft text-obsidian font-semibold hover:shadow-[0_8px_30px_-8px_rgba(212,175,55,0.6)] transition-all">
+              className="flex flex-col items-center justify-center gap-2 py-5 bg-gradient-to-b from-gold to-gold-soft text-obsidian font-semibold hover:shadow-[0_8px_30px_-8px_rgba(212,175,55,0.6)] transition-colors rounded">
               <Share2 className="size-5" strokeWidth={2} />
               <span className="text-[10px] uppercase tracking-[0.25em]">Share Profile</span>
             </button>
