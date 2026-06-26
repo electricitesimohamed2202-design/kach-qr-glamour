@@ -1,6 +1,9 @@
 import { useState } from "react";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import { FileUpload, GalleryUpload } from "@/components/file-upload";
+import { ThemeEditor } from "@/components/theme-editor";
+import type { ThemeData } from "@/lib/theme";
+import { themeDataToStyleProps } from "@/lib/theme";
 
 export type ClientDraft = TablesInsert<"clients">;
 
@@ -44,6 +47,8 @@ export function ClientForm({ initial, onSubmit, submitLabel }: Props) {
   }
 
   const gallery = (d.gallery as string[] | undefined) ?? [];
+  const themeData = (d.theme_data as Partial<ThemeData> | undefined) ?? {};
+  const themeStyleProps = themeDataToStyleProps(themeData);
 
   return (
     <form onSubmit={handle} className="space-y-10">
@@ -75,23 +80,80 @@ export function ClientForm({ initial, onSubmit, submitLabel }: Props) {
       </section>
 
       <section className="space-y-4">
-        <h2 className="font-serif text-2xl text-gold">Theme</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { id: "obsidian", label: "Obsidian Gold", swatch: "from-[#0A0A0A] to-[#D4AF37]" },
-            { id: "ivory", label: "Ivory Gold", swatch: "from-[#F5F1E8] to-[#C8A951]" },
-            { id: "emerald", label: "Emerald Noir", swatch: "from-[#0B1F1A] to-[#1F8A6B]" },
-            { id: "ruby", label: "Ruby Velvet", swatch: "from-[#1A0608] to-[#B8324A]" },
-          ].map((t) => {
-            const active = (d.theme ?? "obsidian") === t.id;
-            return (
-              <button key={t.id} type="button" onClick={() => update("theme", t.id as any)}
-                className={`p-3 border text-left transition-colors ${active ? "border-gold bg-gold/10" : "border-white/10 hover:border-white/30"}`}>
-                <div className={`h-12 w-full bg-gradient-to-br ${t.swatch} rounded mb-2`} />
-                <div className="text-[10px] uppercase tracking-[0.15em] text-white/80">{t.label}</div>
-              </button>
-            );
-          })}
+        <h2 className="font-serif text-2xl text-gold">Theme Customization</h2>
+        <div className="grid lg:grid-cols-[1fr_300px] gap-6">
+          <div>
+            <ThemeEditor 
+              value={themeData} 
+              onChange={(theme) => update("theme_data", theme as any)} 
+            />
+          </div>
+
+          {/* Live Preview */}
+          <div className="border border-gold/20 bg-gold/[0.03] rounded p-4 sticky top-24 h-fit">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-gold/70 mb-3">Live Preview</p>
+            <div
+              className="rounded overflow-hidden"
+              style={themeStyleProps as React.CSSProperties}
+            >
+              {/* Preview Header */}
+              <div
+                className="p-4 text-center"
+                style={{
+                  backgroundColor: `var(--theme-background, #0A0A0A)`,
+                  color: `var(--theme-text, #FFFFFF)`,
+                }}
+              >
+                <div
+                  className="text-sm font-serif mb-2"
+                  style={{ color: `var(--theme-primary, #D4AF37)` }}
+                >
+                  {d.business_name || "Business Name"}
+                </div>
+                <div className="text-xs opacity-75">
+                  {d.tagline || "Your tagline"}
+                </div>
+              </div>
+
+              {/* Preview Button */}
+              <div className="p-3">
+                <button
+                  className={`w-full py-2 text-xs font-semibold uppercase tracking-[0.15em] rounded transition-colors ${
+                    themeData.buttonStyle === "outline"
+                      ? "border border-current text-current bg-transparent hover:bg-current/10"
+                      : themeData.buttonStyle === "glass"
+                      ? "bg-white/10 backdrop-blur text-current hover:bg-white/20 border border-white/20"
+                      : "text-obsidian hover:opacity-90"
+                  }`}
+                  style={
+                    themeData.buttonStyle === "gold"
+                      ? {
+                          backgroundColor: `var(--theme-primary, #D4AF37)`,
+                          color: `var(--theme-background, #0A0A0A)`,
+                        }
+                      : {
+                          color: `var(--theme-primary, #D4AF37)`,
+                        }
+                  }
+                  disabled
+                >
+                  Contact
+                </button>
+              </div>
+
+              {/* Preview Card */}
+              <div
+                className="p-3 m-3 rounded border"
+                style={{
+                  backgroundColor: `var(--theme-secondary, #161616)`,
+                  borderColor: `var(--theme-primary, #D4AF37)`,
+                  color: `var(--theme-text, #FFFFFF)`,
+                }}
+              >
+                <div className="text-[10px] opacity-70">Sample card</div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
