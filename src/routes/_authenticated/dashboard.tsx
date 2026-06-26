@@ -55,6 +55,7 @@ function Dashboard() {
 
   const totalClients = clients.length;
   const totalQrs = clients.length; // every client has an auto-generated QR
+  const totalScans = Object.values(scanCounts).reduce((a, b) => a + b, 0);
 
   return (
     <div className="space-y-8">
@@ -69,9 +70,10 @@ function Dashboard() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         <StatCard icon={<Users className="size-4" />} label="Total Clients" value={totalClients} />
         <StatCard icon={<ScanLine className="size-4" />} label="Total QR Codes" value={totalQrs} />
+        <StatCard icon={<BarChart3 className="size-4" />} label="Total Scans" value={totalScans} />
       </div>
 
       <div className="relative">
