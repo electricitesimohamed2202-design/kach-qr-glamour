@@ -25,7 +25,7 @@ function NewClient() {
       slug = `${baseSlug}-${attempt + 1}`;
     }
     const { data, error } = await supabase.from("clients").insert({ ...draft, slug }).select().single();
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Client created");
     navigate({ to: "/clients/$id", params: { id: data.id } });
   }

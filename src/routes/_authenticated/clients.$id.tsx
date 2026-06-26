@@ -36,7 +36,7 @@ function EditClient() {
   async function save(draft: ClientDraft) {
     if (!client) return;
     const { error } = await supabase.from("clients").update(draft).eq("id", client.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Saved");
   }
 
