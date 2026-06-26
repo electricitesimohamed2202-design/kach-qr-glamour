@@ -15,6 +15,7 @@ type Client = Tables<"clients">;
 
 function Dashboard() {
   const [clients, setClients] = useState<Client[]>([]);
+  const [scanCounts, setScanCounts] = useState<Record<string, number>>({});
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [qrOpen, setQrOpen] = useState<Client | null>(null);
@@ -25,6 +26,11 @@ function Dashboard() {
     const { data, error } = await supabase.from("clients").select("*").order("created_at", { ascending: false });
     if (error) toast.error(error.message);
     setClients(data ?? []);
+    // Fetch scan rows (admin can see all). Aggregate client-side; tables stay small for V1.
+    const { data: scans } = await supabase.from("qr_scans").select("client_id");
+    const counts: Record<string, number> = {};
+    (scans ?? []).forEach((s: any) => { counts[s.client_id] = (counts[s.client_id] ?? 0) + 1; });
+    setScanCounts(counts);
     setLoading(false);
   }
 
