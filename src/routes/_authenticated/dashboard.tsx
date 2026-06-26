@@ -107,7 +107,10 @@ function Dashboard() {
                     <p className="text-[11px] text-white/40 truncate font-mono">/c/{c.slug}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 sm:ml-auto shrink-0 -mx-2 sm:mx-0">
+                <div className="flex items-center gap-3 sm:ml-auto shrink-0">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-gold/80 border border-gold/20 px-2.5 py-1" title="QR scans">
+                    <ScanLine className="size-3" /> {scanCounts[c.id] ?? 0}
+                  </span>
                   <IconBtn onClick={() => setQrOpen(c)} title="QR Code"><QrCode className="size-4" /></IconBtn>
                   <IconBtn as={Link} to="/c/$slug" params={{ slug: c.slug }} target="_blank" title="View page"><ExternalLink className="size-4" /></IconBtn>
                   <IconBtn as={Link} to="/clients/$id" params={{ id: c.id }} title="Edit"><Edit3 className="size-4" /></IconBtn>
