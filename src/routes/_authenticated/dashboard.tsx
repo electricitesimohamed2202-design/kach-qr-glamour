@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { Search, Plus, QrCode, Edit3, Trash2, ExternalLink, Download, FileText, Users, ScanLine } from "lucide-react";
+import { Search, Plus, QrCode, Edit3, Trash2, ExternalLink, Download, FileText, Users, ScanLine, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 import { generateQrDataUrl, downloadDataUrl, downloadQrPdf, buildClientUrl } from "@/lib/qr";
 
@@ -15,6 +15,7 @@ type Client = Tables<"clients">;
 
 function Dashboard() {
   const [clients, setClients] = useState<Client[]>([]);
+  const [scanCounts, setScanCounts] = useState<Record<string, number>>({});
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [qrOpen, setQrOpen] = useState<Client | null>(null);
@@ -25,6 +26,11 @@ function Dashboard() {
     const { data, error } = await supabase.from("clients").select("*").order("created_at", { ascending: false });
     if (error) toast.error(error.message);
     setClients(data ?? []);
+    // Fetch scan rows (admin can see all). Aggregate client-side; tables stay small for V1.
+    const { data: scans } = await supabase.from("qr_scans").select("client_id");
+    const counts: Record<string, number> = {};
+    (scans ?? []).forEach((s: any) => { counts[s.client_id] = (counts[s.client_id] ?? 0) + 1; });
+    setScanCounts(counts);
     setLoading(false);
   }
 
@@ -49,6 +55,7 @@ function Dashboard() {
 
   const totalClients = clients.length;
   const totalQrs = clients.length; // every client has an auto-generated QR
+  const totalScans = Object.values(scanCounts).reduce((a, b) => a + b, 0);
 
   return (
     <div className="space-y-8">
@@ -63,9 +70,10 @@ function Dashboard() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         <StatCard icon={<Users className="size-4" />} label="Total Clients" value={totalClients} />
         <StatCard icon={<ScanLine className="size-4" />} label="Total QR Codes" value={totalQrs} />
+        <StatCard icon={<BarChart3 className="size-4" />} label="Total Scans" value={totalScans} />
       </div>
 
       <div className="relative">
@@ -99,7 +107,10 @@ function Dashboard() {
                     <p className="text-[11px] text-white/40 truncate font-mono">/c/{c.slug}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 sm:ml-auto shrink-0 -mx-2 sm:mx-0">
+                <div className="flex items-center gap-3 sm:ml-auto shrink-0">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-gold/80 border border-gold/20 px-2.5 py-1" title="QR scans">
+                    <ScanLine className="size-3" /> {scanCounts[c.id] ?? 0}
+                  </span>
                   <IconBtn onClick={() => setQrOpen(c)} title="QR Code"><QrCode className="size-4" /></IconBtn>
                   <IconBtn as={Link} to="/c/$slug" params={{ slug: c.slug }} target="_blank" title="View page"><ExternalLink className="size-4" /></IconBtn>
                   <IconBtn as={Link} to="/clients/$id" params={{ id: c.id }} title="Edit"><Edit3 className="size-4" /></IconBtn>
