@@ -49,7 +49,7 @@ function AuthPage() {
     <div className="min-h-screen bg-obsidian flex items-center justify-center px-6 py-12">
       <div className="fixed top-[-10%] right-[-10%] w-[50%] h-[40%] bg-gold/5 blur-[120px] pointer-events-none" />
       <div className="w-full max-w-sm relative z-10">
-        <Link to="/" className="block text-center font-serif text-3xl text-gold mb-2">Kach</Link>
+        <Link to="/" className="block text-center font-serif text-3xl text-gold mb-2">Kach QR Code</Link>
         <p className="text-center text-[10px] uppercase tracking-[0.3em] text-white/40 mb-12">Administrator Access</p>
 
         <form onSubmit={submit} className="space-y-4">

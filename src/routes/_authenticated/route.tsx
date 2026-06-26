@@ -36,7 +36,7 @@ function AdminLayout() {
     <div className="min-h-screen bg-obsidian text-white">
       <header className="border-b border-white/5 sticky top-0 z-50 bg-obsidian/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link to="/dashboard" className="font-serif text-2xl text-gold">Kach</Link>
+          <Link to="/dashboard" className="font-serif text-2xl text-gold">Kach QR Code</Link>
           <nav className="hidden sm:flex items-center gap-6">
             <Link to="/dashboard" className={`text-[11px] uppercase tracking-[0.2em] transition-colors flex items-center gap-2 ${pathname === "/dashboard" ? "text-gold" : "text-white/60 hover:text-white"}`}>
               <LayoutDashboard className="size-3.5" /> Clients
