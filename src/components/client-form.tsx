@@ -53,16 +53,45 @@ export function ClientForm({ initial, onSubmit, submitLabel }: Props) {
           <Field label="Business Name *">
             <input required value={d.business_name ?? ""} onChange={(e) => update("business_name", e.target.value)} className={inputCls} />
           </Field>
-          <Field label="Tagline">
-            <input value={d.tagline ?? ""} onChange={(e) => update("tagline", e.target.value)} placeholder="Short tagline" className={inputCls} />
+          <Field label="Business Category">
+            <select value={d.category ?? ""} onChange={(e) => update("category", (e.target.value || null) as any)} className={inputCls}>
+              <option value="" className="bg-obsidian">Select category</option>
+              {["Restaurant","Café","Hotel","Retail","Beauty & Spa","Fashion","Health & Fitness","Real Estate","Automotive","Professional Services","Education","Entertainment","Technology","Other"].map((c) => (
+                <option key={c} value={c} className="bg-obsidian">{c}</option>
+              ))}
+            </select>
           </Field>
         </div>
+        <Field label="Tagline">
+          <input value={d.tagline ?? ""} onChange={(e) => update("tagline", e.target.value)} placeholder="Short tagline" className={inputCls} />
+        </Field>
         <Field label="Description">
           <textarea value={d.description ?? ""} onChange={(e) => update("description", e.target.value)} rows={3} className={inputCls + " resize-none"} />
         </Field>
         <div className="grid sm:grid-cols-2 gap-4">
           <FileUpload label="Logo / Profile Photo" value={d.logo_url} onChange={(url) => update("logo_url", url)} folder="logos" />
           <FileUpload label="Cover Image" value={d.cover_url} onChange={(url) => update("cover_url", url)} folder="covers" />
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="font-serif text-2xl text-gold">Theme</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { id: "obsidian", label: "Obsidian Gold", swatch: "from-[#0A0A0A] to-[#D4AF37]" },
+            { id: "ivory", label: "Ivory Gold", swatch: "from-[#F5F1E8] to-[#C8A951]" },
+            { id: "emerald", label: "Emerald Noir", swatch: "from-[#0B1F1A] to-[#1F8A6B]" },
+            { id: "ruby", label: "Ruby Velvet", swatch: "from-[#1A0608] to-[#B8324A]" },
+          ].map((t) => {
+            const active = (d.theme ?? "obsidian") === t.id;
+            return (
+              <button key={t.id} type="button" onClick={() => update("theme", t.id as any)}
+                className={`p-3 border text-left transition-colors ${active ? "border-gold bg-gold/10" : "border-white/10 hover:border-white/30"}`}>
+                <div className={`h-12 w-full bg-gradient-to-br ${t.swatch} rounded mb-2`} />
+                <div className="text-[10px] uppercase tracking-[0.15em] text-white/80">{t.label}</div>
+              </button>
+            );
+          })}
         </div>
       </section>
 
