@@ -23,7 +23,15 @@ function ClientPage() {
     (async () => {
       const { data } = await supabase.from("clients").select("*").eq("slug", slug).maybeSingle();
       if (!data) setMissing(true);
-      else setC(data);
+      else {
+        setC(data);
+        // Log scan (fire-and-forget, anon insert)
+        supabase.from("qr_scans").insert({
+          client_id: data.id,
+          user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : null,
+          referrer: typeof document !== "undefined" ? document.referrer.slice(0, 500) || null : null,
+        }).then(() => {});
+      }
       setLoading(false);
     })();
   }, [slug]);
