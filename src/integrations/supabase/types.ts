@@ -19,6 +19,7 @@ export type Database = {
           address: string | null
           business_hours: string | null
           business_name: string
+          category: string | null
           cover_url: string | null
           created_at: string
           description: string | null
@@ -35,6 +36,7 @@ export type Database = {
           slug: string
           tagline: string | null
           telegram: string | null
+          theme: string
           tiktok: string | null
           updated_at: string
           website: string | null
@@ -45,6 +47,7 @@ export type Database = {
           address?: string | null
           business_hours?: string | null
           business_name: string
+          category?: string | null
           cover_url?: string | null
           created_at?: string
           description?: string | null
@@ -61,6 +64,7 @@ export type Database = {
           slug: string
           tagline?: string | null
           telegram?: string | null
+          theme?: string
           tiktok?: string | null
           updated_at?: string
           website?: string | null
@@ -71,6 +75,7 @@ export type Database = {
           address?: string | null
           business_hours?: string | null
           business_name?: string
+          category?: string | null
           cover_url?: string | null
           created_at?: string
           description?: string | null
@@ -87,6 +92,7 @@ export type Database = {
           slug?: string
           tagline?: string | null
           telegram?: string | null
+          theme?: string
           tiktok?: string | null
           updated_at?: string
           website?: string | null
